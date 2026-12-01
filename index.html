@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>抖音礼物嘉年华码票统计器</title>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+body{background:#0f111b;color:#fff;padding:12px;min-height:100vh;background-image:radial-gradient(circle at 20% 10%,rgba(255,180,80,0.08),transparent 40%),radial-gradient(circle at 80% 80%,rgba(100,140,255,0.06),transparent 45%);}
+.header-card{background:rgba(24,28,42,0.85);border:1px solid rgba(255,200,100,0.2);border-radius:16px;padding:18px;margin-bottom:14px;backdrop-filter:blur(8px);}
+.header-title{font-size:28px;font-weight:bold;color:#fff;margin-bottom:6px}
+.header-desc{color:#b8bcca;font-size:14px}
+.top-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.stat-box{background:#181c2a;border-radius:12px;padding:14px}
+.stat-label{font-size:13px;color:#b0b4c2;margin-bottom:4px}
+.stat-value{font-size:32px;font-weight:bold;color:#ffc864}
+.progress-wrap{background:#181c2a;border-radius:12px;padding:16px;margin-bottom:14px}
+.progress-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.progress-title{font-size:16px;font-weight:600}
+.target-input{display:flex;gap:6px;align-items:center}
+.target-input input{width:140px;background:#0f111b;border:1px solid rgba(255,200,100,0.3);color:#fff;border-radius:8px;padding:8px 10px;font-size:16px}
+.btn-quick{padding:6px 8px;background:#252b40;border:0;color:#ffc864;border-radius:6px;font-size:13px}
+.progress-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+.progress-item{background:#121522;padding:12px;border-radius:10px}
+.progress-item .label{font-size:13px;color:#b0b4c2}
+.progress-item .val{font-size:22px;font-weight:bold;margin-top:4px}
+.val-now{color:#fff}
+.val-need{color:#ff6b78}
+.val-rate{color:#64b8ff}
+.bar-bg{width:100%;height:10px;background:#121522;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar-fill{height:100%;background:linear-gradient(90deg,#ffc864,#ff9040);width:0%;transition:0.3s}
+.gift-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:16px}
+.gift-card{background:rgba(24,28,42,0.85);border:1px solid rgba(255,200,100,0.18);border-radius:14px;padding:14px;position:relative;backdrop-filter:blur(6px)}
+.drag-handle{position:absolute;top:10px;right:10px;color:#777;font-size:20px;cursor:grab}
+.gift-img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#121522;margin-bottom:8px}
+.gift-name{font-size:18px;font-weight:bold;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.gift-count-tag{font-size:13px;color:#999;background:#121522;padding:2px 8px;border-radius:99px}
+.row-price{display:flex;align-items:center;gap:6px;margin:8px 0}
+.row-price label{color:#b0b4c2;font-size:14px}
+.row-price input{flex:1;background:#0f111b;border:1px solid rgba(255,200,100,0.25);color:#fff;border-radius:8px;padding:7px 9px;font-size:15px}
+.giver-input{width:100%;background:#0f111b;border:1px solid rgba(255,200,100,0.25);color:#fff;border-radius:8px;padding:9px 10px;margin:8px 0;font-size:15px}
+.ctrl-row{display:flex;gap:8px;align-items:center;margin:10px 0}
+.ctrl-btn{width:44px;height:44px;border-radius:50%;border:0;font-size:20px;font-weight:bold;cursor:pointer}
+.minus{background:#22283a;color:#fff}
+.plus{background:#e69230;color:#fff}
+.num-input{flex:1;background:#0f111b;border:1px solid rgba(255,200,100,0.25);color:#fff;text-align:center;border-radius:8px;padding:8px;font-size:18px}
+.quick-btn-row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.quick-btn{padding:5px 9px;background:#22283a;border:0;color:#ddd;border-radius:6px;font-size:13px}
+.btn-reset{margin-left:auto;background:#22283a;color:#ff8888;border:0;padding:5px 9px;border-radius:6px;font-size:13px}
+.total-row{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,200,100,0.15);display:flex;justify-content:space-between;color:#ffc864;font-weight:bold}
+.bottom-panel{background:rgba(24,28,42,0.85);border:1px solid rgba(255,200,100,0.2);border-radius:16px;padding:18px;backdrop-filter:blur(8px)}
+.bottom-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
+.bottom-title{font-size:22px;font-weight:bold}
+.action-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.action-btn{padding:10px 16px;border-radius:10px;border:0;font-weight:bold;font-size:15px;cursor:pointer}
+.btn-copy{background:#f29c28;color:#000}
+.btn-export{background:#252b40;color:#fff}
+.btn-clear{background:#542838;color:#ff9999}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rank-box,log-box{background:#121522;border-radius:12px;padding:14px;min-height:220px}
+.rank-title,log-title{font-size:16px;font-weight:600;margin-bottom:10px;color:#ffc864}
+.empty-tip{color:#888;margin-top:20px;text-align:center}
+.rank-item{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #1c2033}
+.log-item{padding:6px 0;border-bottom:1px solid #1c2033;font-size:14px;color:#d0d4e2}
+@media(max-width:720px){
+.top-row,.progress-grid,.bottom-grid{grid-template-columns:1fr}
+.gift-container{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="header-card">
+  <div class="header-title">年度嘉年华码票统计器</div>
+  <div class="header-desc">填上送礼人名字再点+，礼物和送礼人一起记，谁送了多少一目了然</div>
+  <div class="top-row">
+    <div class="stat-box">
+      <div class="stat-label">礼物总件数</div>
+      <div class="stat-value" id="totalCount">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">总抖币</div>
+      <div class="stat-value" id="totalCoin">0</div>
+    </div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-head">
+      <div class="progress-title">目标总分冲刺进度（以总抖币为总分）</div>
+      <div class="target-input">
+        <span>目标总分：</span>
+        <input type="number" id="targetScore" value="100000">
+        <button class="btn-quick" onclick="changeTarget(10000)">+1萬</button>
+        <button class="btn-quick" onclick="changeTarget(50000)">+5萬</button>
+      </div>
+    </div>
+    <div class="progress-grid">
+      <div class="progress-item">
+        <div class="label">目前总分(總抖幣)</div>
+        <div class="val val-now" id="nowScore">0</div>
+      </div>
+      <div class="progress-item">
+        <div class="label">還差多少分</div>
+        <div class="val val-need" id="needScore">100000</div>
+      </div>
+      <div class="progress-item">
+        <div class="label">完成度</div>
+        <div class="val val-rate" id="rateText">0.0%</div>
+      </div>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="progressBar"></div></div>
+  </div>
+</div>
+
+<div class="gift-container" id="giftList"></div>
+
+<div class="bottom-panel">
+  <div class="bottom-head">
+    <div>
+      <div class="bottom-title">👑 送禮人碼票排行榜與明細</div>
+      <div style="color:#b0b4c2;font-size:14px;margin-top:4px">輸入送禮人名字並點擊「+」，會自動累計於此</div>
+    </div>
+    <div class="action-buttons">
+      <button class="action-btn btn-copy" onclick="copyDetail()">一鍵複製統計明細</button>
+      <button class="action-btn btn-export" onclick="exportJson()">匯出紀錄檔</button>
+      <button class="action-btn btn-clear" onclick="clearAll()">全部歸零</button>
+    </div>
+  </div>
+  <div class="bottom-grid">
+    <div class="rank-box">
+      <div class="rank-title">🏆 送禮人累計貢獻榜</div>
+      <div id="rankList"><div class="empty-tip">尚無具名送禮紀錄，在上方卡片輸入送禮人名字並點「+」即可自動登錄！</div></div>
+    </div>
+    <div class="log-box">
+      <div class="log-title">📄 具名送禮流水紀錄</div>
+      <div id="logList"><div class="empty-tip">暫無具名送禮明細</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 預設禮物清單
+const defaultGifts = [
+  {name:"可以可以",price:299,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/23021023222444040000000000000000~tplv-a9rns2rl98-image.image"},
+  {name:"不行不行",price:299,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/23021023222444040000000000000000~tplv-a9rns2rl98-image.image"},
+  {name:"真爱玫瑰",price:366,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/rose_366.png"},
+  {name:"一束花开",price:366,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/flower_bundle.png"},
+  {name:"热气球",price:520,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/hotairballoon.png"},
+  {name:"真的爱你",price:520,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/reallylove.png"},
+  {name:"浪漫花火",price:599,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/romance_fire.png"},
+  {name:"pk宝箱",price:600,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/pk_box.png"},
+  {name:"万象烟花",price:688,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/wanxiang_fire.png"},
+  {name:"掌上明珠",price:888,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/pearl.png"},
+  {name:"为你加冕",price:1000,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/crown_for_you.png"},
+  {name:"私人飞机",price:1000,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/private_plane.png"},
+  {name:"一千零一夜",price:1001,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/1001night.png"},
+  {name:"跑车",price:1200,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/car_sport.png"},
+  {name:"携手登顶",price:6888,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/climb_top.png"},
+  {name:"乘风破浪",price:10000,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/ride_wind.png"},
+  {name:"抖音1号",price:10000,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/douyin_no1.png"},
+  {name:"披荆斩棘",price:20000,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/chop_thorns.png"},
+  {name:"荣耀之巅",price:30000,img:"https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/honor_top.png"},
+];
+
+let state = JSON.parse(localStorage.getItem("giftCounterData")) || {
+  gifts:JSON.parse(JSON.stringify(defaultGifts)),
+  giftNums:{},
+  giverRecords:{},
+  logs:[],
+  target:100000
+};
+document.getElementById("targetScore").value = state.target;
+
+function save(){
+  localStorage.setItem("giftCounterData",JSON.stringify(state));
+}
+function changeTarget(num){
+  const el = document.getElementById("targetScore");
+  el.value = Number(el.value)+num;
+  state.target = Number(el.value);
+  save();
+  calcAll();
+}
+function calcAll(){
+  let totalCount = 0,totalCoin=0;
+  state.gifts.forEach((g,i)=>{
+    const n = state.giftNums[i]||0;
+    totalCount += n;
+    totalCoin += n * Number(g.price);
+  })
+  document.getElementById("totalCount").innerText = totalCount;
+  document.getElementById("totalCoin").innerText = totalCoin;
+  const target = state.target;
+  const need = Math.max(0,target - totalCoin);
+  const rate = target>0 ? (totalCoin/target*100).toFixed(1) : 0;
+  document.getElementById("nowScore").innerText = totalCoin;
+  document.getElementById("needScore").innerText = need;
+  document.getElementById("rateText").innerText = rate+"%";
+  document.getElementById("progressBar").style.width = rate+"%";
+  renderRank();
+  renderLog();
+}
+function renderGiftList(){
+  const wrap = document.getElementById("giftList");
+  wrap.innerHTML = "";
+  state.gifts.forEach((gift,idx)=>{
+    const num = state.giftNums[idx]||0;
+    const sub = num * Number(gift.price);
+    const card = document.createElement("div");
+    card.className="gift-card";
+    card.innerHTML = `
+      <div class="drag-handle">⠿</div>
+      <img class="gift-img" src="${gift.img}" onerror="this.src='https://p3-flow-image-sign.byteimg.com/tos-cn-i-a9rns2rl98/empty.png'">
+      <div class="gift-name">${gift.name}<span class="gift-count-tag">${num}件</span></div>
+      <div class="row-price">
+        <label>單價</label>
+        <input type="number" value="${gift.price}" onchange="updatePrice(${idx},this.value)">
+        <span>抖幣</span>
+      </div>
+      <input class="giver-input" placeholder="送禮人（姐姐的名字）" id="giver-${idx}">
+      <div class="ctrl-row">
+        <button class="ctrl-btn minus" onclick="changeNum(${idx},-1)">−</button>
+        <input class="num-input" type="number" value="${num}" onchange="setNum(${idx},this.value)">
+        <button class="ctrl-btn plus" onclick="changeNum(${idx},1)">+</button>
+      </div>
+      <div class="quick-btn-row">
+        <button class="quick-btn" onclick="changeNum(${idx},5)">+5</button>
+        <button class="quick-btn" onclick="changeNum(${idx},10)">+10</button>
+        <button class="quick-btn" onclick="changeNum(${idx},50)">+50</button>
+        <button class="quick-btn" onclick="changeNum(${idx},100)">+100</button>
+        <button class="btn-reset" onclick="resetOne(${idx})">本項歸零</button>
+      </div>
+      <div class="total-row">
+        <span>小計</span>
+        <span>${sub} 抖幣</span>
+      </div>
+    `;
+    wrap.appendChild(card);
+  })
+  //拖拽
+  new Sortable(wrap,{
+    handle:".drag-handle",
+    animation:150,
+    onEnd(evt){
+      const oldIdx = evt.oldIndex;
+      const newIdx = evt.newIndex;
+      const g = state.gifts.splice(oldIdx,1)[0];
+      state.gifts.splice(newIdx,0,g);
+      save();
+      renderGiftList();
+    }
+  })
+  calcAll();
+}
+function updatePrice(idx,val){
+  state.gifts[idx].price = Number(val);
+  save();
+  renderGiftList();
+}
+function setNum(idx,val){
+  const v = Number(val)||0;
+  const old = state.giftNums[idx]||0;
+  const giverName = document.getElementById("giver-"+idx).value.trim();
+  if(giverName && v>old){
+    const add = v-old;
+    const coin = add * state.gifts[idx].price;
+    if(!state.giverRecords[giverName]) state.giverRecords[giverName]=0;
+    state.giverRecords[giverName] += coin;
+    state.logs.push({name:giverName,gift:state.gifts[idx].name,count:add,coin:coin,time:new Date().toLocaleString()});
+  }
+  state.giftNums[idx] = v;
+  save();
+  renderGiftList();
+}
+function changeNum(idx,delta){
+  const old = state.giftNums[idx]||0;
+  const newV = Math.max(0,old+delta);
+  const giverName = document.getElementById("giver-"+idx).value.trim();
+  if(giverName && newV>old){
+    const add = newV-old;
+    const coin = add * state.gifts[idx].price;
+    if(!state.giverRecords[giverName]) state.giverRecords[giverName]=0;
+    state.giverRecords[giverName] += coin;
+    state.logs.push({name:giverName,gift:state.gifts[idx].name,count:add,coin:coin,time:new Date().toLocaleString()});
+  }
+  state.giftNums[idx] = newV;
+  save();
+  renderGiftList();
+}
+function resetOne(idx){
+  state.giftNums[idx] = 0;
+  save();
+  renderGiftList();
+}
+function renderRank(){
+  const box = document.getElementById("rankList");
+  const arr = Object.entries(state.giverRecords).sort((a,b)=>b[1]-a[1]);
+  if(arr.length===0){
+    box.innerHTML = `<div class="empty-tip">尚無具名送禮紀錄，在上方卡片輸入送禮人名字並點「+」即可自動登錄！</div>`;
+    return;
+  }
+  box.innerHTML = arr.map(([name,coin])=>`<div class="rank-item"><span>${name}</span><span>${coin}抖幣</span></div>`).join("");
+}
+function renderLog(){
+  const box = document.getElementById("logList");
+  if(state.logs.length===0){
+    box.innerHTML = `<div class="empty-tip">暫無具名送禮明細</div>`;
+    return;
+  }
+  box.innerHTML = state.logs.map(l=>`<div class="log-item">[${l.time}] ${l.name}｜${l.gift} ×${l.count} = ${l.coin}抖幣</div>`).join("");
+}
+function copyDetail(){
+  let text = "🎁 嘉年華禮物統計\n";
+  text += `總抖幣：${Object.values(state.giftNums).reduce((s,n,i)=>s + n*state.gifts[i].price,0)}\n`;
+  text += `===== 送禮人榜 =====\n`;
+  const arr = Object.entries(state.giverRecords).sort((a,b)=>b[1]-a[1]);
+  arr.forEach(([n,c])=>text += `${n}：${c}抖幣\n`);
+  text += `===== 流水紀錄 =====\n`;
+  state.logs.forEach(l=>text += `${l.time}｜${l.name}｜${l.gift} ×${l.count} = ${l.coin}抖幣\n`);
+  navigator.clipboard.writeText(text).then(()=>alert("✅ 已複製！"));
+}
+function exportJson(){
+  const dataStr = JSON.stringify(state,null,2);
+  const blob = new Blob([dataStr],{type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "禮物統計備份.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function clearAll(){
+  if(!confirm("確定全部歸零？所有流水、數量都會清空！"))return;
+  state.giftNums = {};
+  state.giverRecords = {};
+  state.logs = [];
+  save();
+  renderGiftList();
+}
+document.getElementById("targetScore").addEventListener("change",function(){
+  state.target = Number(this.value);
+  save();
+  calcAll();
+})
+renderGiftList();
+</script>
+</body>
+</html>
